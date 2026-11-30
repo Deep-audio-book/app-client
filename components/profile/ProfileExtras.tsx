@@ -5,10 +5,8 @@ import { useTranslation } from 'react-i18next';
 import {
     ActivityIndicator,
     Image,
-    KeyboardAvoidingView,
     Linking,
     Modal,
-    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -24,7 +22,11 @@ import { COLORS } from './style';
 export const SUPPORT_EMAIL = 'support@yourapp.com';
 export const SUPPORT_PHONE = '+911234567890';
 export const WHATSAPP_NUMBER = '911234567890'; // no "+"
-export const APP_VERSION = '1.0.0';
+import Constants from 'expo-constants';
+import { useKeyboardOverlap } from '@/hooks/useKeyboardOverlap';
+export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
+/** Deep Talks Audiobooks website. Row stays hidden until this is filled in. */
+export const WEBSITE_URL: string = '';
 
 const SURFACE = 'rgba(255,255,255,0.06)';
 const BORDER = 'rgba(255,255,255,0.10)';
@@ -46,12 +48,10 @@ function Sheet({
   footer?: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { ref: kbRef, overlap: kbOverlap } = useKeyboardOverlap();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View ref={kbRef} style={{ flex: 1, paddingBottom: kbOverlap }} collapsable={false}>
       <Pressable style={x.backdrop} onPress={onClose} accessibilityLabel="Close" />
       <View style={[x.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={x.grabber} />
@@ -70,7 +70,7 @@ function Sheet({
         </ScrollView>
         {footer}
       </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -126,12 +126,6 @@ export function ContactSheet({ visible, onClose }: { visible: boolean; onClose: 
         subtitle={t('profile.whatsappSub', 'Chat with our team')}
         onPress={() => open(`https://wa.me/${WHATSAPP_NUMBER}`)}
       />
-      <ActionRow
-        icon="call-outline"
-        title={t('profile.callUs', 'Call')}
-        subtitle={SUPPORT_PHONE}
-        onPress={() => open(`tel:${SUPPORT_PHONE}`)}
-      />
     </Sheet>
   );
 }
@@ -140,13 +134,9 @@ export function ContactSheet({ visible, onClose }: { visible: boolean; onClose: 
 export function AboutSheet({
   visible,
   onClose,
-  onTerms,
-  onPrivacy,
 }: {
   visible: boolean;
   onClose: () => void;
-  onTerms: () => void;
-  onPrivacy: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -166,16 +156,14 @@ export function AboutSheet({
           'Listen to stories anywhere and download episodes for offline listening. Made with care for story lovers.'
         )}
       </Text>
-      <ActionRow
-        icon="document-text-outline"
-        title={t('profile.terms', 'Terms of service')}
-        onPress={onTerms}
-      />
-      <ActionRow
-        icon="shield-checkmark-outline"
-        title={t('profile.privacy', 'Privacy policy')}
-        onPress={onPrivacy}
-      />
+      {!!WEBSITE_URL && (
+        <ActionRow
+          icon="globe-outline"
+          title={t('profile.website', 'Website')}
+          subtitle={WEBSITE_URL.replace(/^https?:\/\//, '')}
+          onPress={() => Linking.openURL(WEBSITE_URL).catch(() => {})}
+        />
+      )}
     </Sheet>
   );
 }

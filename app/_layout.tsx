@@ -10,6 +10,7 @@ import { Provider } from 'react-redux';
 import initI18n from '@/constants/locales';
 import { UserProvider } from '@/contexts/UserContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import AnnualPlanPromo from '../components/ui/AnnualPlanPromo';
 import ConnectivityToast from '../components/ui/ConnectivityToast';
 import { MiniPlayer } from '../components/ui/MiniPlayer';
 import { TRANSITION } from '../components/ui/transitions';
@@ -128,6 +129,7 @@ export default function RootLayout() {
                 </Stack>
                 <MiniPlayer />
                 <ConnectivityToast />
+                <AnnualPlanPromo />
               </PlayerProvider>
               <StatusBar style="auto" />
             </ThemeProvider>

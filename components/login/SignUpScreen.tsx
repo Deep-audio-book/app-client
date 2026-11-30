@@ -1,12 +1,10 @@
+import KeyboardAwareScrollView from "@/components/ui/KeyboardAwareScrollView";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import {
     ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
     Pressable,
-    ScrollView,
     StatusBar,
     StyleProp,
     StyleSheet,
@@ -133,13 +131,7 @@ export default function SignUpScreen({ onSubmit, onSignIn }: Props) {
         style={StyleSheet.absoluteFill}
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+        <KeyboardAwareScrollView
           contentContainerStyle={{
             paddingHorizontal: 28,
             paddingTop: insets.top + 56,
@@ -257,8 +249,7 @@ export default function SignUpScreen({ onSubmit, onSignIn }: Props) {
           >
             <Text style={styles.secondaryText}>Already have an account? Sign in</Text>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </View>
   );
 }

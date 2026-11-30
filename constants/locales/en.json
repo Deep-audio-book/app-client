@@ -102,7 +102,7 @@
     "categoriesTitle": "Categories",
     "narratorsTitle": "Narrators",
     "authorsTitle": "Authors",
-    "genresTitle": "Browse All",
+    "genresTitle": "Genres",
     "seeAll": "See all",
     "viewAllOf": "View all {{title}}",
     "browse": "Browse {{name}}",
@@ -174,7 +174,9 @@
     "version": "Version",
     "aboutBody": "Listen to stories anywhere and download episodes for offline listening. Made with care for story lovers.",
     "terms": "Terms and conditions",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "premium": "Premium",
+    "freeUser": "Free User"
   },
   "legal": {
     "lastUpdated": "Last updated: 2026",
@@ -469,6 +471,12 @@
       "generic": "Something went wrong. Try again.",
       "timeout": "Request timed out. Check your connection and try again.",
       "load": "Could not load plans. Please try again."
+    },
+    "annualPromo": {
+      "title": "Enjoying your audiobooks?",
+      "body": "Switch to the {{name}} plan and save more.",
+      "cta": "See annual plan",
+      "later": "Maybe later"
     }
   },
   "monthlyPlanDescription": "Full access for 30 days.",

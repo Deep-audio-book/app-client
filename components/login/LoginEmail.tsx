@@ -1,13 +1,12 @@
+import KeyboardAwareScrollView from '@/components/ui/KeyboardAwareScrollView';
+import SectionTransition from '@/components/ui/SectionTransition';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -121,14 +120,9 @@ export function SignInScreen() {
       />
 
       <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView
+          <SectionTransition style={styles.flex}>
+          <KeyboardAwareScrollView
             contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
             bounces={false}
           >
             <View style={styles.spacer} />
@@ -226,8 +220,8 @@ export function SignInScreen() {
                 {/* Free for 3 months, then $12 a month */}
               </Text>
             </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
+          </SectionTransition>
       </SafeAreaView>
     </View>
   );

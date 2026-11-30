@@ -5,6 +5,7 @@ type UserData = {
   username: string;
   email: string;
   userId: number;
+  avatar?: string | null;
 };
 
 type AuthState = {

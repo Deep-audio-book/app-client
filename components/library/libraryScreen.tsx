@@ -110,16 +110,23 @@ type DownloadedRow = {
 const SectionHeader: React.FC<{ title: string; onViewAll?: () => void }> = ({
   title,
   onViewAll,
-}) => (
-  <View style={styles.sectionHeader}>
-    <Text style={styles.sectionTitle}>{title}</Text>
-    {onViewAll && (
-      <TouchableOpacity onPress={onViewAll} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Text style={styles.viewAllText}>View all</Text>
-      </TouchableOpacity>
-    )}
-  </View>
-);
+}) => {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {onViewAll && (
+        <TouchableOpacity
+          onPress={onViewAll}
+          activeOpacity={0.6}
+          hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
+        >
+          <Text style={styles.viewAllText}>{t("common.viewAll", "View all")}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+};
 
 /* ---------- rented books (with days left) ---------- */
 

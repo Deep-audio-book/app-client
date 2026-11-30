@@ -1976,6 +1976,8 @@ const DeepAudiobooksHome: React.FC = () => {
   // the Rent/Premium tab changes.
   const fetchRef = useRef(fetchDiscoverData);
   fetchRef.current = fetchDiscoverData;
+  const sectionsCountRef = useRef(0);
+  sectionsCountRef.current = sections.length;
   const hasFocusedOnce = useRef(false);
 
   // Internet came back: reload Home by itself (shows the error screen only

@@ -33,6 +33,7 @@ import {
 
 import { useLastListenedStore } from "../redux/slices/lastListenedStore";
 import { RootState } from "../redux/store";
+import { useAnnualPromoStore } from "../redux/slices/annualPromoStore";
 
 /* =========================================================
    TYPES
@@ -802,6 +803,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const list = chaptersRef.current;
     const index = chapterIndexRef.current;
     const next = list[index + 1];
+
+    // finished a chapter -> ask for the Annual-plan prompt. It is only shown
+    // once playback has stopped (see AnnualPlanPromo), never mid-listening.
+    useAnnualPromoStore.getState().request();
 
     if (__DEV__) {
       console.log(

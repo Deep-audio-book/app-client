@@ -1,5 +1,6 @@
 import { useCartCount } from '@/hooks/Usecartcount';
 import { useMembership } from '@/hooks/useMembership';
+import { usePlayer } from '@/providers/PlayerProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -129,12 +130,17 @@ export default function ProfileScreen() {
   // Rentals in the cart (from the backend), refreshed when this screen is focused
   const cartCount = useCartCount();
   const { isPremium, currentPlan } = useMembership();
+  const player = usePlayer();
   const validUntil = currentPlan?.expiresOn
     ? new Date(currentPlan.expiresOn).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
     : undefined;
 
   // Logout: clear session, then dismiss the modal AND go to /sign-in atomically.
   const handleLogout = async () => {
+    // audio must not keep playing after logout
+    try {
+      player.stopAndReset();
+    } catch {}
     await dispatch(logoutUser());
 
     if (typeof (router as any).dismissTo === 'function') {
@@ -350,18 +356,7 @@ export default function ProfileScreen() {
         onSave={handleSaveProfile}
       />
       <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
-      <AboutSheet
-        visible={aboutOpen}
-        onClose={() => setAboutOpen(false)}
-        onTerms={() => {
-          setAboutOpen(false);
-          router.push('/terms' as any);
-        }}
-        onPrivacy={() => {
-          setAboutOpen(false);
-          router.push('/privacy' as any);
-        }}
-      />
+      <AboutSheet visible={aboutOpen} onClose={() => setAboutOpen(false)} />
     </View>
   );
 }

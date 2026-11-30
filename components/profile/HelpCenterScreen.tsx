@@ -1,3 +1,4 @@
+import KeyboardAwareScrollView from "@/components/ui/KeyboardAwareScrollView";
 import ProfileDot from "@/components/ui/ProfileDot";
 import { changeAppLanguage } from "@/constants/locales";
 import { HELP_CATEGORIES, HELP_ITEMS, HelpCategory } from "@/constants/helpContent";
@@ -109,7 +110,7 @@ export default function HelpCenterScreen() {
         </View>
       </SafeAreaView>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -235,7 +236,7 @@ export default function HelpCenterScreen() {
             </Pressable>
           </View>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
