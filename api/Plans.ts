@@ -1,12 +1,15 @@
 import i18n from "i18next";
-import axios from "../axios.config";
+import axios, { subscriptionApi } from "../axios.config";
+
+export type Currency = "INR" | "USD";
 
 export type Plan = {
   id: string;
   title: string;
   price: number; // ₹
   priceUsd: number;
-  origPrice: number; // 0 when there is no strike-through price
+  origPrice: number; // ₹, 0 when there is no strike-through price
+  origPriceUsd: number; // $, 0 when there is no strike-through price
   durationDays: number;
   description: string; // i18n key, e.g. "monthlyPlanDescription"
   benefits: string[]; // per-plan benefit lines from the backend (Deep Talks content)
@@ -44,6 +47,7 @@ export async function fetchPlans(): Promise<PlansData> {
         price: Number(p.plan_price),
         priceUsd: Number(p.plan_price_usd ?? 0),
         origPrice: Number(p.orig_price ?? 0),
+        origPriceUsd: Number(p.orig_price_usd ?? 0), // optional: backend may not send it yet
         durationDays: Number(p.plan_duration) || 30,
         description: String(p.plan_description ?? ""),
         benefits: Array.isArray(p.plan_benefits)
@@ -75,6 +79,76 @@ export async function fetchPlans(): Promise<PlansData> {
     }
     throw e;
   }
+}
+
+/** Translated plan name ("Monthly" -> "மாதாந்திரம்"), falls back to the backend name. */
+export const planLabel = (p: Plan) =>
+  i18n.t(`plans.planName.${p.title.toLowerCase()}`, { defaultValue: p.title });
+
+/* ---------- Razorpay subscription ---------- */
+
+export type RazorpaySubscription = {
+  subscriptionId: string;
+  key: string; // Razorpay PUBLIC key id (rzp_live_... / rzp_test_...)
+};
+
+/**
+ * Starts a subscription for the chosen plan. Works for a new purchase AND for
+ * an upgrade (Monthly -> Annual): the backend decides from user_id which one it is.
+ *
+ * Request  : { method: "createRazorpaySubscription", plan_id, user_id }
+ * Expected : { statusCode: 200, subscription_id: "sub_xxx", key_id: "rzp_..." }
+ *            (also accepted inside `data`, and as `key` / `razorpay_subscription_id`)
+ * USD is sent as an extra `currency: "USD"` field only when the user picked
+ * dollars - remove that line if your backend does not use it.
+ */
+export async function createRazorpaySubscription(
+  planId: string | number,
+  userId: string | number | null | undefined,
+  currency: Currency = "INR"
+): Promise<RazorpaySubscription> {
+  if (userId == null || userId === "") {
+    throw new Error(i18n.t("plans.errors.notSignedIn"));
+  }
+
+  try {
+    // goes to the SUBSCRIPTION endpoint (see axios.config.ts); everything else uses the main one
+    const { data } = await subscriptionApi.post("", {
+      method: "createRazorpaySubscription",
+      plan_id: Number(planId),
+      user_id: Number(userId),
+      ...(currency === "USD" ? { currency } : {}),
+    });
+
+    if (data?.statusCode !== 200 && data?.statusCode !== 201) {
+      throw new Error(data?.msg || i18n.t("plans.errors.createSubscription"));
+    }
+
+    const d = data.data ?? data;
+    const subscriptionId = d.subscription_id ?? d.razorpay_subscription_id ?? d.id;
+    const key = d.key_id ?? d.key ?? d.razorpay_key;
+    if (!subscriptionId || !key) {
+      throw new Error(i18n.t("plans.errors.createSubscription"));
+    }
+    return { subscriptionId: String(subscriptionId), key: String(key) };
+  } catch (e: any) {
+    if (e?.code === "ECONNABORTED") throw new Error(i18n.t("plans.errors.timeout"));
+    if (e?.response || e?.request) throw new Error(i18n.t("plans.errors.createSubscription"));
+    throw e; // our own readable Error
+  }
+}
+
+/* ---------- currency helpers ---------- */
+
+export const planPrice = (p: Plan, cur: Currency) =>
+  cur === "USD" ? p.priceUsd : p.price;
+
+export const planOrigPrice = (p: Plan, cur: Currency) =>
+  cur === "USD" ? p.origPriceUsd : p.origPrice;
+
+/** ₹499  /  $5.99  (rupees are whole numbers, dollars keep 2 decimals) */
+export function formatMoney(amount: number, cur: Currency): string {
+  return cur === "USD" ? `$${amount.toFixed(2)}` : `₹${Math.round(amount)}`;
 }
 
 /**

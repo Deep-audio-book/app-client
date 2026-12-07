@@ -126,6 +126,7 @@ export default function RootLayout() {
                       animationDuration: TRANSITION.screen,
                     }}
                   />
+                  <Stack.Screen name="select-genres" options={{ animation: 'fade', gestureEnabled: false }} />
                 </Stack>
                 <MiniPlayer />
                 <ConnectivityToast />

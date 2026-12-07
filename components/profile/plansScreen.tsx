@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Localization from "expo-localization";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,7 +14,15 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { visiblePlans, type Plan } from "../../api/Plans";
+import {
+  formatMoney,
+  planLabel,
+  planOrigPrice,
+  planPrice,
+  visiblePlans,
+  type Currency,
+  type Plan,
+} from "../../api/Plans";
 import { theme } from "../ui/theme";
 
 const c = theme.colors;
@@ -24,7 +33,52 @@ const FEATURE_KEYS = [
   "plans.features.perks",
 ] as const;
 
-const daily = (p: Plan) => p.price / p.durationDays;
+const daily = (p: Plan, cur: Currency) => planPrice(p, cur) / p.durationDays;
+
+// India -> rupees, everywhere else -> dollars (the user can switch).
+function defaultCurrency(): Currency {
+  try {
+    return Localization.getLocales()[0]?.regionCode === "IN" ? "INR" : "USD";
+  } catch {
+    return "INR";
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Currency toggle                                                    */
+/* ------------------------------------------------------------------ */
+function CurrencyToggle({
+  currency,
+  onChange,
+}: {
+  currency: Currency;
+  onChange: (c: Currency) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.currencyToggle} accessibilityRole="radiogroup">
+      {(["INR", "USD"] as const).map((option) => {
+        const active = currency === option;
+        return (
+          <Pressable
+            key={option}
+            onPress={() => onChange(option)}
+            hitSlop={6}
+            style={[styles.currencyOption, active && styles.currencyOptionActive]}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={t("album.showPrices", { currency: option })}
+          >
+            <Text style={[styles.currencyText, active && styles.currencyTextActive]}>
+              {option === "INR" ? "₹ INR" : "$ USD"}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /*  Plan card                                                          */
@@ -34,28 +88,32 @@ type PlanCardProps = {
   base: Plan; // shortest paid plan, used to work out the saving
   isBest: boolean;
   isCurrent: boolean;
+  isUpgrade: boolean; // longer than the plan the user is on now
   selected: boolean;
+  currency: Currency;
   onPress: () => void;
 };
 
-function PlanCard({ plan, base, isBest, isCurrent, selected, onPress }: PlanCardProps) {
-  const perMonth = Math.round(daily(plan) * 30);
+function PlanCard({ plan, base, isBest, isCurrent, isUpgrade, selected, currency, onPress }: PlanCardProps) {
+  const perMonth = daily(plan, currency) * 30;
   const saving =
-    plan.id === base.id ? 0 : Math.round((1 - daily(plan) / daily(base)) * 100);
+    plan.id === base.id
+      ? 0
+      : Math.round((1 - daily(plan, currency) / daily(base, currency)) * 100);
+  const price = planPrice(plan, currency);
+  const origPrice = planOrigPrice(plan, currency);
 
   const { t, i18n } = useTranslation();
 
   const subtitle =
     plan.durationDays <= 31
       ? t("plans.flexible")
-      : `${t("plans.perMonth", { price: perMonth })}${
+      : `${t("plans.perMonth", { price: formatMoney(perMonth, currency) })}${
           saving > 0 ? ` · ${t("plans.save", { percent: saving })}` : ""
         }`;
 
   // plan_name from the backend ("Monthly") -> translated, falls back to the backend name
-  const title = t(`plans.planName.${plan.title.toLowerCase()}`, {
-    defaultValue: plan.title,
-  });
+  const title = planLabel(plan);
 
   // plan_description from the backend is an i18n key; show it only if translated
   const description =
@@ -84,6 +142,11 @@ function PlanCard({ plan, base, isBest, isCurrent, selected, onPress }: PlanCard
               <Text style={styles.badgeOutlineText}>{t("plans.badge.current")}</Text>
             </View>
           )}
+          {isUpgrade && !isCurrent && (
+            <View style={styles.badgeOutline}>
+              <Text style={styles.badgeOutlineText}>{t("plans.badge.upgrade")}</Text>
+            </View>
+          )}
           {isBest && (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{t("plans.badge.best")}</Text>
@@ -101,9 +164,9 @@ function PlanCard({ plan, base, isBest, isCurrent, selected, onPress }: PlanCard
       </View>
 
       <View style={styles.priceCol}>
-        <Text style={styles.price}>₹{plan.price}</Text>
-        {plan.origPrice > plan.price && (
-          <Text style={styles.origPrice}>₹{plan.origPrice}</Text>
+        <Text style={styles.price}>{formatMoney(price, currency)}</Text>
+        {origPrice > price && (
+          <Text style={styles.origPrice}>{formatMoney(origPrice, currency)}</Text>
         )}
       </View>
     </Pressable>
@@ -121,7 +184,7 @@ type Props = {
   loadError?: string | null;
   onRetry?: () => void;
   /** Throw an Error(message) to show it above the button. */
-  onSubscribe: (plan: Plan) => Promise<void>;
+  onSubscribe: (plan: Plan, currency: Currency) => Promise<void>;
   onClose: () => void;
 };
 
@@ -140,18 +203,26 @@ export default function PlansScreen({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chosenCurrency, setChosenCurrency] = useState<Currency>(defaultCurrency);
+
+  // Dollars are offered only when EVERY plan has a USD price from the backend.
+  const usdAvailable = allPlans.length > 0 && allPlans.every((p) => p.priceUsd > 0);
+  const currency: Currency = usdAvailable ? chosenCurrency : "INR";
 
   // show only what makes sense for the user's current subscription
   const plans = visiblePlans(allPlans, currentPlanId);
   const base = allPlans[0]; // shortest paid plan - saving % is always worked out against it
   const best =
     plans.length > 1
-      ? plans.reduce((a, b) => (daily(b) < daily(a) ? b : a))
+      ? plans.reduce((a, b) => (daily(b, currency) < daily(a, currency) ? b : a))
       : undefined;
 
   // nothing tapped yet -> pre-select the best value plan
   const selected = plans.find((p) => p.id === selectedId) ?? best ?? base;
   const selectedIsCurrent = !!selected && selected.id === currentPlanId;
+  const currentPlan = allPlans.find((p) => p.id === currentPlanId);
+  const selectedIsUpgrade =
+    !!currentPlan && !!selected && selected.durationDays > currentPlan.durationDays;
   const canSubmit = !!selected && !selectedIsCurrent && !submitting;
 
   const submit = async () => {
@@ -159,7 +230,7 @@ export default function PlansScreen({
     setError(null);
     setSubmitting(true);
     try {
-      await onSubscribe(selected);
+      await onSubscribe(selected, currency);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("plans.errors.generic"));
     } finally {
@@ -197,6 +268,10 @@ export default function PlansScreen({
             ? t("plans.currentlyOn", { name: currentPlanName })
             : t("plans.subtitle")}
         </Text>
+
+        {usdAvailable && !loading && !loadError && (
+          <CurrencyToggle currency={currency} onChange={setChosenCurrency} />
+        )}
 
         <View style={styles.features}>
           {!plans.some((p) => p.benefits.length > 0) && FEATURE_KEYS.map((key) => (
@@ -236,7 +311,9 @@ export default function PlansScreen({
                 base={base}
                 isBest={plan.id === best?.id}
                 isCurrent={plan.id === currentPlanId}
+                isUpgrade={!!currentPlan && plan.durationDays > currentPlan.durationDays}
                 selected={plan.id === selected?.id}
+                currency={currency}
                 onPress={() => setSelectedId(plan.id)}
               />
             ))}
@@ -266,7 +343,14 @@ export default function PlansScreen({
               {selectedIsCurrent
                 ? t("plans.currentPlan")
                 : selected
-                  ? t("plans.continuePrice", { price: selected.price })
+                  ? selectedIsUpgrade
+                    ? t("plans.upgradeTo", {
+                        name: planLabel(selected),
+                        price: formatMoney(planPrice(selected, currency), currency),
+                      })
+                    : t("plans.continuePrice", {
+                        price: formatMoney(planPrice(selected, currency), currency),
+                      })
                   : t("plans.continue")}
             </Text>
           )}
@@ -295,6 +379,19 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   title: { fontSize: 32, fontWeight: "700", color: c.textPrimary },
   subtitle: { marginTop: 8, fontSize: 15, lineHeight: 22, color: c.textSecondary },
+
+  currencyToggle: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    marginTop: 18,
+    padding: 3,
+    borderRadius: 20,
+    backgroundColor: c.surfaceRaised,
+  },
+  currencyOption: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16 },
+  currencyOptionActive: { backgroundColor: c.accent },
+  currencyText: { fontSize: 13, fontWeight: "700", color: c.textSecondary },
+  currencyTextActive: { color: c.onAccent },
 
   features: { marginTop: 24, gap: 12 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 10 },

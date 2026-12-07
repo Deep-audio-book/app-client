@@ -287,6 +287,14 @@ export default function ProfileScreen() {
               />
             </>
           )}
+          <View style={styles.rowDivider} />
+          <Row
+            icon="heart-outline"
+            label={t('profile.editInterests', 'Edit interests')}
+            onPress={() =>
+              router.push({ pathname: '/select-genres', params: { mode: 'edit' } } as any)
+            }
+          />
           {SHOW_RESTORE_PURCHASES && (
             <>
               <View style={styles.rowDivider} />

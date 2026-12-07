@@ -1,10 +1,11 @@
+import { fetchPickedForYou } from '@/api/Interests';
 import axios from '@/axios.config';
 import WishlistHeart from "@/components/ui/WishlistHeart";
 import { useCartBadge } from "@/hooks/useCartBadge";
 import { useResumeLastPlayed } from "@/hooks/useResumeLastPlayed";
-import { isNetworkError, useOnReconnect } from "@/utils/network";
 import { useLastListenedStore } from "@/redux/slices/lastListenedStore";
 import { storyWishlisted, useWishlistStore } from "@/redux/slices/wishlistStore";
+import { isNetworkError, useOnReconnect } from "@/utils/network";
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
@@ -188,6 +189,10 @@ const PRICE_SECTIONS_AFTER_BLOCK = 2;
 
 // Premium CTA banner for Free users: after every N content blocks.
 const CTA_EVERY_N_BLOCKS = 3;
+
+// Client-built "Picked for you" row (favourite genres). It has no
+// getStoryListViewAll list on the backend, so it gets no "View all" button.
+const PICKED_KEY_TYPE = "picked_for_you";
 
 /* ---------- icons ---------- */
 
@@ -682,7 +687,11 @@ const StoryRow: React.FC<{
 
   return (
     <View style={styles.rowSec}>
-      <SectionHead title={title} subtitle={subtitle} onViewAll={() => goToViewAll(title, view_type, key_type)} />
+      <SectionHead
+        title={title}
+        subtitle={subtitle}
+        onViewAll={key_type === PICKED_KEY_TYPE ? undefined : () => goToViewAll(title, view_type, key_type)}
+      />
 
       <ScrollView {...H_SCROLL} contentContainerStyle={styles.rowScroll}>
         {stories.map((story, i) => (
@@ -1913,6 +1922,10 @@ const DeepAudiobooksHome: React.FC = () => {
 
         if (!silent) setError(null);
 
+        // "Picked for you" (from the genres chosen at sign-up) loads in
+        // parallel with Home, and never blocks or breaks it.
+        const picksPromise = fetchPickedForYou().catch(() => [] as any[]);
+
         const { data } = await axios.post("/", {
           method: "getHomepageData",
           // Hint for the backend (it should also decide from the auth token).
@@ -1922,7 +1935,22 @@ const DeepAudiobooksHome: React.FC = () => {
         if (reqId !== requestIdRef.current) return; // a newer request is in flight
 
         if (data.statusCode === 200) {
-          const list: Section[] = data.data ?? [];
+          let list: Section[] = data.data ?? [];
+
+          const picks = await picksPromise;
+          if (reqId !== requestIdRef.current) return; // a newer request is in flight
+          if (picks.length) {
+            list = [
+              {
+                type: "story-row",
+                title: t("home.pickedForYou", { defaultValue: "Picked for you" }),
+                data: picks,
+                view_type: "list",
+                key_type: PICKED_KEY_TYPE,
+              },
+              ...list,
+            ];
+          }
           setSections(list);
 
           // Seed likes + "already in cart" flags from every story on the page.

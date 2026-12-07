@@ -92,7 +92,8 @@
     "resumeHere": "Resume",
     "resumeChapter": "Resume chapter {{n}} where you stopped",
     "newTag": "NEW",
-    "newReleasesSubtitle": "Fresh stories, just for you"
+    "newReleasesSubtitle": "Fresh stories, just for you",
+    "pickedForYou": "Picked for you"
   },
   "search": {
     "title": "Search",
@@ -176,7 +177,8 @@
     "terms": "Terms and conditions",
     "privacy": "Privacy policy",
     "premium": "Premium",
-    "freeUser": "Free User"
+    "freeUser": "Free User",
+    "editInterests": "Edit interests"
   },
   "legal": {
     "lastUpdated": "Last updated: 2026",
@@ -454,14 +456,15 @@
       "annual": "Annual"
     },
     "flexible": "Flexible, month to month",
-    "perMonth": "~₹{{price}}/month",
+    "perMonth": "~{{price}}/month",
     "save": "Save {{percent}}%",
     "badge": {
       "current": "Current",
-      "best": "Best value"
+      "best": "Best value",
+      "upgrade": "Upgrade"
     },
     "continue": "Continue",
-    "continuePrice": "Continue · ₹{{price}}",
+    "continuePrice": "Continue · {{price}}",
     "currentPlan": "Current plan",
     "tryAgain": "Try again",
     "noPlans": "No plans available right now.",
@@ -470,13 +473,30 @@
     "errors": {
       "generic": "Something went wrong. Try again.",
       "timeout": "Request timed out. Check your connection and try again.",
-      "load": "Could not load plans. Please try again."
+      "load": "Could not load plans. Please try again.",
+      "notSignedIn": "You are not signed in. Please sign in again.",
+      "createSubscription": "Couldn't start the subscription. Please try again.",
+      "paymentUnavailable": "Payments aren't available in this version of the app.",
+      "paymentFailed": "Payment failed. Please try again."
     },
     "annualPromo": {
       "title": "Enjoying your audiobooks?",
       "body": "Switch to the {{name}} plan and save more.",
       "cta": "See annual plan",
       "later": "Maybe later"
+    },
+    "upgradeTo": "Upgrade to {{name}} · {{price}}",
+    "upgrade": {
+      "confirmTitle": "Upgrade to {{name}}?",
+      "confirmBody": "You're on the {{from}} plan. Upgrade to {{to}} for {{price}}.",
+      "confirmCta": "Upgrade",
+      "notNow": "Not now"
+    },
+    "success": {
+      "title": "You're Premium!",
+      "body": "Your {{name}} plan is active.",
+      "pending": "Payment received. Your plan will be active in a moment.",
+      "ok": "OK"
     }
   },
   "monthlyPlanDescription": "Full access for 30 days.",
@@ -583,6 +603,23 @@
         "q": "What happens when I log out?",
         "a": "Playback stops and you are signed out. Your downloads on this phone stay until you remove them."
       }
+    }
+  },
+  "interests": {
+    "title": "What do you like to listen to?",
+    "subtitle": "Pick at least {{n}} genres. We'll personalise your Home screen.",
+    "continue": "Continue",
+    "save": "Save",
+    "skip": "Skip for now",
+    "selectMore": "Select {{n}} more",
+    "close": "Close",
+    "loadFailed": "Couldn't load genres.",
+    "errors": {
+      "genres": "Could not load genres.",
+      "favourites": "Could not load your interests.",
+      "notSignedIn": "You are not signed in. Please sign in again.",
+      "saveFailed": "Couldn't save your choices. Please try again.",
+      "generic": "Something went wrong. Please try again."
     }
   }
 }

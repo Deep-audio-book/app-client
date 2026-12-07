@@ -33,7 +33,8 @@ export default function SignUp() {
             userId: user.userId,
           })
         );
-        router.replace("/home");
+        // router.replace("/home");
+        router.replace("/select-genres" as any);   
       }}
       onSignIn={() => router.replace("/sign-in")}
     />
