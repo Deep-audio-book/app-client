@@ -179,8 +179,11 @@ function CustomTabBar({
     { name: 'library', label: t('tabs.library'), icon: 'library-outline' },
   ];
 
-  // Only show the center button when there is something to resume.
-  const showCenter = hasLastPlayed || isPlaying;
+  // Show the center button whenever there is something to open or resume.
+  // `playerActive` matters for Free users: a loaded-but-paused session (e.g.
+  // the free episode) has no `last_played` row from the backend yet and is
+  // not "playing", so the button used to vanish.
+  const showCenter = hasLastPlayed || isPlaying || playerActive;
 
   // Whenever the button is visible there is an active/last session, so it
   // always carries the gold glow.

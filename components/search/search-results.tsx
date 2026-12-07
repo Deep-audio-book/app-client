@@ -1,4 +1,5 @@
 import { isNetworkError, useOnReconnect } from "../../utils/network";
+import { plainText } from "../../utils/plainText";
 import axios from "@/axios.config";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -73,8 +74,9 @@ function toItem(raw: any, kind: ResultKind): ResultItem {
   return {
     id: Number(raw.id),
     kind,
-    title: raw.name ?? raw.title ?? "",
-    subtitle: raw.author_name ?? raw.authorName ?? raw.description ?? undefined,
+    // creator names can arrive with HTML / bold markup -> always show plain text
+    title: plainText(raw.name ?? raw.title ?? ""),
+    subtitle: plainText(raw.author_name ?? raw.authorName ?? raw.description) || undefined,
     image: raw.cover ?? raw.avatar ?? raw.icon ?? raw.image ?? null,
   };
 }

@@ -1,4 +1,5 @@
 import axios from '@/axios.config';
+import { plainText } from "../../utils/plainText";
 import ProfileDot from "@/components/ui/ProfileDot";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -96,6 +97,11 @@ function getEmptyScreenData(t: TFunction): SearchScreenData {
   };
 }
 
+/* strip markup from the display names the backend sends */
+function cleanNames<T extends { name?: string }>(list: T[] | undefined | null): T[] {
+  return (list ?? []).map((x) => ({ ...x, name: plainText(x?.name) }));
+}
+
 /* Turn the backend's array-of-sections payload into the flat shape the UI wants. */
 function parseSections(
   sections: AnySection[] | undefined | null,
@@ -106,20 +112,22 @@ function parseSections(
   (sections ?? []).forEach((section) => {
     switch (section.type) {
       case "category-grid":
-        result.categories = section.data as ApiCategory[];
-        result.categoriesTitle = section.title;
+        result.categories = cleanNames(section.data as ApiCategory[]);
+        result.categoriesTitle = plainText(section.title) || result.categoriesTitle;
         break;
       case "narrator-row":
-        result.narrators = section.data as ApiNarrator[];
-        result.narratorsTitle = section.title;
+        result.narrators = cleanNames(section.data as ApiNarrator[]);
+        result.narratorsTitle = plainText(section.title) || result.narratorsTitle;
         break;
       case "author-row":
-        result.authors = section.data as ApiAuthor[];
-        result.authorsTitle = section.title;
+        result.authors = cleanNames(section.data as ApiAuthor[]);
+        result.authorsTitle = plainText(section.title) || result.authorsTitle;
         break;
       case "genre-grid":
-        result.genres = section.data as ApiGenre[];
-        result.genresTitle = section.title;
+        result.genres = cleanNames(section.data as ApiGenre[]);
+        // Feedback: the backend still sends "Browse All" for this grid.
+        // The client always shows "Genres" (translated) instead.
+        result.genresTitle = t("search.genresTitle");
         break;
       default:
         break;
